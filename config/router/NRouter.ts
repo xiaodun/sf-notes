@@ -9,9 +9,6 @@ export namespace NRouter {
   export const projectPath = "/project";
   export const projectSnippetPath = projectPath + "/snippet";
   export const swaggerPath = "/swagger";
-  export const jokesPath = "/jokes";
-  export const classicsPath = "/classics";
-  export const maximPath = "/maxim";
   export const novelPath = "/novel";
   export const novelDetailPath = novelPath + "/:id";
   export const apiDebugPath = "/apiDebug";
@@ -55,21 +52,6 @@ export namespace NRouter {
     {
       path: swaggerPath,
       component: "." + swaggerPath,
-      wrappers: [rootComponentPath],
-    },
-    {
-      path: jokesPath,
-      component: "." + jokesPath,
-      wrappers: [rootComponentPath],
-    },
-    {
-      path: classicsPath,
-      component: "." + classicsPath,
-      wrappers: [rootComponentPath],
-    },
-    {
-      path: maximPath,
-      component: "." + maximPath,
       wrappers: [rootComponentPath],
     },
     {

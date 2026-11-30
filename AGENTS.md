@@ -21,5 +21,5 @@
 
 本仓**不走整分支合入**：功能分支上的本地数据不能进远程。用户说「推送」时直接执行 `.agents/skills/push-workflow/SKILL.md`，不要先出计划等确认。
 
-- `service/app/data/` 的 `*.json` 分两类：**A 类仅本地快照**（notes / swagger / upload / project 等）不进 master、不推远程；**B 类可发布内容**（名篇 / 警句 / 段子）随主分支推远程。
-- 流程：A 类单独提交（只留本地）→ B 类 + 代码按功能提交 → `git checkout master` 拣选 B 类 + 代码 → `git push origin master`（不推功能分支）→ 切回原分支。细节与例外以技能为准。
+- `service/app/data/` 的 `*.json` 都是**仅本地快照**（notes / swagger / upload / project 等），不进 master、不推远程（原先随主分支发布的名篇 / 警句 / 段子模块已删除，目前没有可发布数据）。
+- 流程：A 类单独提交（只留本地）→ 代码按功能提交 → `git checkout master` 拣选代码提交 → `git push origin master`（不推功能分支）→ 切回原分支。细节与例外以技能为准。

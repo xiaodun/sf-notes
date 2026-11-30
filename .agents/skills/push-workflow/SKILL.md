@@ -17,20 +17,16 @@ description: 本仓库「推送」发布流程：按数据/内容/代码拆提�
 
 ### A. 仅本地快照（不进 master、不推远程）
 
-如 notes / swagger / upload / project，以及名篇/警句/段子以外的个人或环境数据。与 `master` 差异大，拣选必冲突。
+如 notes / swagger / upload / project 等个人或环境数据。与 `master` 差异大，拣选必冲突。
 
 ### B. 可发布内容数据（要进 master、随主分支推远程）
 
-| 模块 | 路径 |
-|------|------|
-| 名篇 | `service/app/data/api/classics/**/*.json`（含 `classics.json` 与 `files/*.json`） |
-| 警句 | `service/app/data/api/maxim/**/*.json`（如 `maxim.json`） |
-| 段子 | `service/app/data/api/jokes/**/*.json`（如 `jokes.json`） |
+原先只有名篇 / 警句 / 段子三个模块属于 B 类，模块已删除；当前没有 B 类数据。将来若新增可发布数据再按本流程单独提交。
 
 ## 执行顺序
 
 1. **本地数据提交**：仅 `git add` A 类改动的 `*.json`，单独提交一次。**只留在功能分支本地：不拣选到 `master`，也不推送到远程。**
-2. **可发布内容数据提交**：若有 B 类 json 改动，单独提交一次。
+2. **可发布内容数据提交**：当前没有 B 类数据，通常跳过；将来若有 B 类 json 改动，单独提交一次。
 3. **功能代码提交**：其余改动（主要 `src/**`、规则/技能等）再按功能提交。
 4. `git checkout master`，`git cherry-pick`：**可发布内容数据提交 + 功能代码提交**（绝不拣选本地数据提交）。
 5. `git push origin master` 只推主分支；**不要推送功能分支**（否则会把本地数据一起推到远程）。

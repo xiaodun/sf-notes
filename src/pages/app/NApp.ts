@@ -42,21 +42,6 @@ namespace NApp {
       linkType: "internal",
     },
     {
-      name: "段子",
-      path: NRouter.jokesPath,
-      linkType: "internal",
-    },
-    {
-      name: "名篇",
-      path: NRouter.classicsPath,
-      linkType: "internal",
-    },
-    {
-      name: "警句",
-      path: NRouter.maximPath,
-      linkType: "internal",
-    },
-    {
       name: "二维码",
       path: NRouter.qrCodePath,
       linkType: "internal",
