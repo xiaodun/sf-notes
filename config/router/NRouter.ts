@@ -9,8 +9,6 @@ export namespace NRouter {
   export const projectPath = "/project";
   export const projectSnippetPath = projectPath + "/snippet";
   export const swaggerPath = "/swagger";
-  export const novelPath = "/novel";
-  export const novelDetailPath = novelPath + "/:id";
   export const apiDebugPath = "/apiDebug";
   export const scriptPath = "/script";
   export const routes: IRoute[] = [
@@ -52,16 +50,6 @@ export namespace NRouter {
     {
       path: swaggerPath,
       component: "." + swaggerPath,
-      wrappers: [rootComponentPath],
-    },
-    {
-      path: novelPath,
-      component: "." + novelPath,
-      wrappers: [rootComponentPath],
-    },
-    {
-      path: novelDetailPath,
-      component: "." + novelPath + "/[id]",
       wrappers: [rootComponentPath],
     },
     {

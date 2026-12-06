@@ -37,11 +37,6 @@ namespace NApp {
       linkType: "internal",
     },
     {
-      name: "小说",
-      path: NRouter.novelPath,
-      linkType: "internal",
-    },
-    {
       name: "二维码",
       path: NRouter.qrCodePath,
       linkType: "internal",

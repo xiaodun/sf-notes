@@ -34,17 +34,7 @@ export const Welcome: ConnectRC<IWelcomeProps> = (props) => {
   useEffect(() => {
     let showHeader = props.MDGlobal.showHeader,
       controlLayout = props.MDGlobal.controlLayout;
-
-    // 小说阅读页面不显示头部导航，且不控制布局（全屏显示）
-    const isNovelDetailPage = props.match.path === NRouter.novelDetailPath ||
-      props.match.path.startsWith('/novel/');
-
-    if (isNovelDetailPage) {
-      showHeader = false;
-      controlLayout = false; // 小说阅读页面全屏显示，不限制宽度
-    } else {
-      showHeader = true;
-    }
+    showHeader = true;
 
     if (
       [
@@ -55,7 +45,7 @@ export const Welcome: ConnectRC<IWelcomeProps> = (props) => {
       ].includes(props.match.path)
     ) {
       controlLayout = false;
-    } else if (!isNovelDetailPage) {
+    } else {
       controlLayout = true;
     }
     NModel.dispatch(
