@@ -687,6 +687,17 @@ const PFile: FC<IPFileProps> = (props) => {
     onPreviewScaleChange(previewConfig.scale + delta);
   }
 
+  function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+    return new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((data) => {
+        if (!data || data.size === 0) {
+          reject(new Error("图片转换失败"));
+          return;
+        }
+        resolve(data);
+      }, "image/png");
+    });
+  }
   async function onCopyImage() {
     if (!previewConfig.src || !previewConfig.naturalWidth) {
       return;
@@ -695,43 +706,8 @@ const PFile: FC<IPFileProps> = (props) => {
       if (!navigator.clipboard || !window.ClipboardItem) {
         throw new Error("当前浏览器不支持剪贴板写入");
       }
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.src = previewConfig.src;
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-      });
-
-      const canvas = document.createElement("canvas");
-      const targetWidth =
-        previewRenderedSize.width ||
-        Math.round(previewConfig.naturalWidth * previewConfig.scale);
-      const targetHeight =
-        previewRenderedSize.height ||
-        Math.round(previewConfig.naturalHeight * previewConfig.scale);
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.round(targetWidth * dpr));
-      canvas.height = Math.max(1, Math.round(targetHeight * dpr));
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        throw new Error("无法创建 canvas 上下文");
-      }
-      ctx.scale(dpr, dpr);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-
-      const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((data) => {
-          if (!data) {
-            reject(new Error("图片转换失败"));
-            return;
-          }
-          resolve(data);
-        }, "image/png");
-      });
-      const item = new ClipboardItem({ [blob.type]: blob });
+      // Safari 的手势状态不跨 await：ClipboardItem 必须在点击内同步创建，数据用未完成的 Promise 稍后填充
+      const item = new ClipboardItem({ "image/png": renderPreviewToPng() });
       await navigator.clipboard.write([item]);
       message.success("已成功");
     } catch (error) {
@@ -739,12 +715,46 @@ const PFile: FC<IPFileProps> = (props) => {
       message.error("截图复制失败，可能由于跨域限制或浏览器不支持");
     }
   }
+  async function renderPreviewToPng(): Promise<Blob> {
+    if (!previewConfig.src) {
+      throw new Error("empty src");
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = previewConfig.src;
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+    });
+
+    const canvas = document.createElement("canvas");
+    const targetWidth =
+      previewRenderedSize.width ||
+      Math.round(previewConfig.naturalWidth * previewConfig.scale);
+    const targetHeight =
+      previewRenderedSize.height ||
+      Math.round(previewConfig.naturalHeight * previewConfig.scale);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.round(targetWidth * dpr));
+    canvas.height = Math.max(1, Math.round(targetHeight * dpr));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("无法创建 canvas 上下文");
+    }
+    ctx.scale(dpr, dpr);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+    return canvasToPngBlob(canvas);
+  }
   async function onCopyFileImage(file: NFile) {
     try {
       const src = `/${serviceConfig.prefix}/upload/downloadFile?id=${file.id}`;
       await copyImageToClipboard(src);
       message.success("已复制图片到剪贴板");
     } catch (error) {
+      console.error(error);
       message.error("复制图片失败，可能由于浏览器权限限制");
     }
   }
@@ -752,6 +762,11 @@ const PFile: FC<IPFileProps> = (props) => {
     if (!navigator.clipboard || !window.ClipboardItem) {
       throw new Error("当前浏览器不支持剪贴板写入");
     }
+    // Safari 的手势状态不跨 await：ClipboardItem 必须在点击内同步创建，数据用未完成的 Promise 稍后填充
+    const item = new ClipboardItem({ "image/png": fileSrcToPngBlob(src) });
+    await navigator.clipboard.write([item]);
+  }
+  async function fileSrcToPngBlob(src: string): Promise<Blob> {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.src = src;
@@ -769,17 +784,7 @@ const PFile: FC<IPFileProps> = (props) => {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((data) => {
-        if (!data) {
-          reject(new Error("图片转换失败"));
-          return;
-        }
-        resolve(data);
-      }, "image/png");
-    });
-    const item = new ClipboardItem({ [blob.type]: blob });
-    await navigator.clipboard.write([item]);
+    return canvasToPngBlob(canvas);
   }
 
   async function getList() {

@@ -42,25 +42,22 @@ export namespace UCopy {
     );
   }
 
-  async function imageSrcToBlob(src: string): Promise<Blob | null> {
-    if (src.startsWith("data:")) {
-      const res = await fetch(src);
-      return res.blob();
-    }
+  async function imageSrcToBlob(src: string): Promise<Blob> {
+    let srcUrl = src;
     if (/^https?:\/\//i.test(src)) {
       const rsp = await SBase.getBase64(src);
       const b64 = rsp?.data as string | undefined;
       if (!b64) {
-        return null;
+        throw new Error("empty blob");
       }
-      const res = await fetch("data:image/png;base64," + b64);
-      return res.blob();
+      srcUrl = "data:image/png;base64," + b64;
     }
+    // 统一经 <img> + canvas 重绘成 PNG：Safari 的 ClipboardItem 只接受 image/png
     return new Promise((resolve, reject) => {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
       if (!ctx) {
-        resolve(null);
+        reject(new Error("no canvas ctx"));
         return;
       }
       const newImg = new Image();
@@ -70,10 +67,16 @@ export namespace UCopy {
         canvas.height = newImg.naturalHeight;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(newImg, 0, 0);
-        canvas.toBlob((blob) => resolve(blob), "image/png");
+        canvas.toBlob((blob) => {
+          if (!blob || blob.size === 0) {
+            reject(new Error("empty blob"));
+            return;
+          }
+          resolve(blob);
+        }, "image/png");
       };
       newImg.onerror = () => reject(new Error("image load failed"));
-      newImg.src = src;
+      newImg.src = srcUrl;
     });
   }
 
@@ -96,23 +99,11 @@ export namespace UCopy {
       }
 
       try {
-        if (copyImg.decode) {
-          try {
-            await copyImg.decode();
-          } catch {
-            /* ignore */
-          }
-        }
-        const blob = await imageSrcToBlob(copyImg.src);
-        if (!blob || blob.size === 0) {
-          throw new Error("empty blob");
-        }
-        const type = blob.type && blob.type.startsWith("image/")
-          ? blob.type
-          : "image/png";
-        await navigator.clipboard.write([
-          new ClipboardItem({ [type]: blob }),
-        ]);
+        // Safari 的手势状态不跨 await：ClipboardItem 必须在点击内同步创建，数据用未完成的 Promise 稍后填充
+        const item = new ClipboardItem({
+          "image/png": imageSrcToBlob(copyImg.src),
+        });
+        await navigator.clipboard.write([item]);
         if (finalOptions.useSuccess) {
           message.success(COPIED);
         }
