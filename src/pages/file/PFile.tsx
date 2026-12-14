@@ -9,7 +9,16 @@ import {
   EyeOutlined,
   CloseOutlined,
 } from "@ant-design/icons";
-import { Button, Modal, Slider, Space, Typography, Upload, message } from "antd";
+import {
+  Button,
+  Modal,
+  Slider,
+  Space,
+  Tooltip,
+  Typography,
+  Upload,
+  message,
+} from "antd";
 import { PageFooter } from "@/common/components/page";
 import { history } from "umi";
 import Browser from "@/utils/browser";
@@ -118,6 +127,9 @@ const PFile: FC<IPFileProps> = (props) => {
   });
   const [previewImageIndex, setPreviewImageIndex] = useState(0);
   const [imageList, setImageList] = useState<NFile[]>([]);
+  const [allCopyLoading, setAllCopyLoading] = useState(false);
+  // 「全部复制」写的是后台服务所在电脑的系统剪贴板，页面开在别的电脑上时不可用
+  const [isServiceLocal, setIsServiceLocal] = useState(false);
 
   const refreshView = useRefreshView();
   useEffect(() => {
@@ -181,6 +193,20 @@ const PFile: FC<IPFileProps> = (props) => {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [previewConfig.visible, handlePrevImage, handleNextImage]);
+  useEffect(() => {
+    if (isMobile) {
+      return undefined;
+    }
+    let isUnmount = false;
+    SFile.isServiceOnThisMachine().then((isLocal) => {
+      if (!isUnmount) {
+        setIsServiceLocal(isLocal);
+      }
+    });
+    return () => {
+      isUnmount = true;
+    };
+  }, []);
   // 粘贴上传：截图/复制的图片在剪贴板里是文件项，取出后走正常上传链路
   useEffect(() => {
     function onPaste(event: ClipboardEvent) {
@@ -254,6 +280,23 @@ const PFile: FC<IPFileProps> = (props) => {
       )}
       <div className={SelfStyle.btnWrap}>
         <Space direction="horizontal" size={35}>
+          {!isMobile && (
+            <Tooltip
+              title={
+                isServiceLocal
+                  ? "复制列表里的全部图片"
+                  : "「全部复制」写入的是后台服务所在电脑的剪贴板，请在那台电脑上打开本页使用"
+              }
+            >
+              <Button
+                disabled={!isServiceLocal}
+                loading={allCopyLoading}
+                onClick={onAllCopy}
+              >
+                全部复制
+              </Button>
+            </Tooltip>
+          )}
           <Button type="primary" onClick={onAllDownload}>
             全部下载
           </Button>
@@ -756,6 +799,29 @@ const PFile: FC<IPFileProps> = (props) => {
     } catch (error) {
       console.error(error);
       message.error("复制图片失败，可能由于浏览器权限限制");
+    }
+  }
+  /** 列表里的全部图片一次性按文件引用复制到剪贴板（由后台服务执行，仅 PC 端提供） */
+  async function onAllCopy() {
+    const ids = fileRsp.list
+      .filter((item) => isImageFile(item.name, item.type))
+      .map((item) => item.id);
+    if (!ids.length) {
+      message.info("没有可复制的图片");
+      return;
+    }
+    setAllCopyLoading(true);
+    try {
+      const rsp = await SFile.copyFilesToClipboard(ids);
+      if (rsp.success) {
+        const lostCount = rsp.data?.lostNames?.length || 0;
+        message.success(
+          `已复制 ${rsp.data?.count ?? ids.length} 张图片，去目标窗口粘贴即可` +
+            (lostCount ? `（${lostCount} 个文件已丢失，未复制）` : ""),
+        );
+      }
+    } finally {
+      setAllCopyLoading(false);
     }
   }
   async function copyImageToClipboard(src: string) {
