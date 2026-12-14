@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import SelfStyle from "./Welcome.less";
-import { Layout, Space, BackTop, Tooltip } from "antd";
+import { Layout, Space, BackTop, Tooltip, Popover, Switch } from "antd";
 import moment from "moment";
 import UDate from "@/common/utils/UDate";
 import { IRouteComponentProps, ConnectRC, connect, NMDGlobal, Link } from "umi";
 import NRouter from "@/../config/router/NRouter";
-import { HomeFilled } from "@ant-design/icons";
+import { HomeFilled, QrcodeOutlined, CopyOutlined } from "@ant-design/icons";
 import NApp from "./app/NApp";
 import { enableMapSet } from "immer";
 import NModel from "@/common/namespace/NModel";
@@ -112,9 +112,33 @@ const DateTimeArea = () => {
   }, []);
   return <div className={SelfStyle.timeWrapper}>{time}</div>;
 };
+/** HTTP 与 HTTPS 互转时的端口,与 httpsProxy.js 的默认端口(8000/8443)对应 */
+const HTTP_PORT = "8000";
+const HTTPS_PORT = "8443";
+
+/** 按协议开关生成访问链接:hostname 换成局域网 IP,端口按 HTTP/HTTPS 各自入口切换 */
+const buildAccessUrl = (href: string, ip: string, useHttps: boolean) => {
+  try {
+    const urlObj = new URL(href);
+    if (ip) {
+      urlObj.hostname = ip;
+    }
+    urlObj.protocol = useHttps ? "https:" : "http:";
+    urlObj.port = useHttps ? HTTPS_PORT : HTTP_PORT;
+    return urlObj.toString();
+  } catch (error) {
+    //href 解析失败时兜底原样返回
+    return href;
+  }
+};
 const QRCodeBtn = () => {
   const QRCode = require("qrcode.react");
-  const [url, setUrl] = useState(window.location.href);
+  const [visible, setVisible] = useState(false);
+  const [useHttps, setUseHttps] = useState(
+    window.location.protocol === "https:"
+  );
+  const [ip, setIp] = useState("");
+  const url = buildAccessUrl(window.location.href, ip, useHttps);
   useEffect(() => {
     let isUnmount = false;
     SBase.getIpv4().then((rsp) => {
@@ -122,23 +146,60 @@ const QRCodeBtn = () => {
       if (!ip || isUnmount) {
         return;
       }
-      setUrl(window.location.href.replace(window.location.hostname, ip));
+      setIp(ip);
     });
     return () => {
       isUnmount = true;
     };
   }, []);
+  const copyUrl = () => {
+    UCopy.copyStr(url);
+  };
   return (
-    <Tooltip title="点击复制链接" placement="bottom">
-      <div
-        className={SelfStyle.qrCard}
-        onClick={() => {
-          UCopy.copyStr(url);
-        }}
+    <Popover
+      trigger="click"
+      placement="bottom"
+      visible={visible}
+      onVisibleChange={setVisible}
+      content={
+        <div className={SelfStyle.qrPanel}>
+          <Tooltip title="点击复制链接" placement="bottom">
+            <div className={SelfStyle.qrCard} onClick={copyUrl}>
+              <QRCode size={160} value={url} />
+            </div>
+          </Tooltip>
+          <div className={SelfStyle.qrUrlRow}>
+            <a
+              className={SelfStyle.qrUrl}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {url}
+            </a>
+            <Tooltip title="点击复制" placement="right">
+              <CopyOutlined className={SelfStyle.qrCopy} onClick={copyUrl} />
+            </Tooltip>
+          </div>
+          <div className={SelfStyle.qrSwitchRow}>
+            <span className={SelfStyle.qrProtoLabel}>HTTPS</span>
+            <Switch
+              checked={useHttps}
+              onChange={(checked) => {
+                setUseHttps(checked);
+              }}
+            />
+          </div>
+        </div>
+      }
+    >
+      <Tooltip
+        title={visible ? undefined : "手机访问入口"}
+        placement="bottom"
       >
-        <QRCode size={68} value={url} />
-      </div>
-    </Tooltip>
+        <QrcodeOutlined className={SelfStyle.qrEntry} />
+      </Tooltip>
+    </Popover>
   );
 };
 export default connect(({ MDGlobal }: NModel.IState) => ({ MDGlobal }))(
